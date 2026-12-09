@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="800" viewBox="0 0 640 800">
+  <rect width="640" height="800" fill="#f4f0e8"/>
+  <style>
+    .box { fill: #ffffff; stroke: #3f3f46; stroke-width: 2; rx: 12; }
+    .lbl { font-family: ui-monospace, monospace; font-size: 20px; fill: #18181b; }
+    .arrow { stroke: #3f3f46; stroke-width: 2; marker-end: url(#arrow); }
+    .tag { font-family: ui-monospace, monospace; font-size: 13px; fill: #71717a; }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L6,3 z" fill="#3f3f46"/>
+    </marker>
+  </defs>
+
+  <text x="320" y="50" text-anchor="middle" font-family="ui-monospace, monospace" font-size="26" fill="#18181b">Sentiment Pipeline</text>
+
+  <rect class="box" x="160" y="90" width="320" height="60"/>
+  <text class="lbl" x="320" y="125" text-anchor="middle">Raw review text</text>
+
+  <line class="arrow" x1="320" y1="150" x2="320" y2="190"/>
+  <rect class="box" x="160" y="190" width="320" height="60"/>
+  <text class="lbl" x="320" y="225" text-anchor="middle">clean + tokenize + lemmatize</text>
+
+  <line class="arrow" x1="320" y1="250" x2="320" y2="290"/>
+  <rect class="box" x="60" y="290" width="230" height="60"/>
+  <text class="lbl" x="175" y="325" text-anchor="middle" font-size="17">TF-IDF</text>
+  <rect class="box" x="350" y="290" width="230" height="60"/>
+  <text class="lbl" x="465" y="325" text-anchor="middle" font-size="17">Word2Vec avg</text>
+
+  <line class="arrow" x1="175" y1="350" x2="175" y2="390"/>
+  <line class="arrow" x1="465" y1="350" x2="465" y2="390"/>
+  <rect class="box" x="60" y="390" width="230" height="60"/>
+  <text class="lbl" x="175" y="425" text-anchor="middle" font-size="17">Naive Bayes</text>
+  <rect class="box" x="350" y="390" width="230" height="60"/>
+  <text class="lbl" x="465" y="425" text-anchor="middle" font-size="17">Neural Net (MLP)</text>
+
+  <line class="arrow" x1="175" y1="450" x2="320" y2="490"/>
+  <line class="arrow" x1="465" y1="450" x2="320" y2="490"/>
+  <rect class="box" x="160" y="490" width="320" height="60"/>
+  <text class="lbl" x="320" y="525" text-anchor="middle">positive / negative + confidence</text>
+
+  <text class="tag" x="320" y="600" text-anchor="middle">drag to crumple this diagram</text>
+</svg>
