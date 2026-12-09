@@ -32,3 +32,37 @@ export interface AnalyzeResponse {
   representations: Representations;
   predictions: Predictions;
 }
+
+export type StreamStageKey =
+  | 'raw'
+  | 'lowercased'
+  | 'punctuation_stripped'
+  | 'tokens'
+  | 'stopwords_removed'
+  | 'lemmatized'
+  | 'tfidf_top_terms'
+  | 'word2vec_known_tokens'
+  | 'prediction_tfidf_nb'
+  | 'prediction_w2v_mlp'
+  | 'done';
+
+export interface StreamEvent {
+  stage: StreamStageKey;
+  text?: string;
+  tokens?: string[];
+  terms?: TfidfTerm[];
+  label?: 'positive' | 'negative';
+  confidence?: number;
+}
+
+export interface LiveResult {
+  stages: Partial<PipelineStages>;
+  representations: Partial<Representations>;
+  predictions: Partial<Predictions>;
+}
+
+export const EMPTY_LIVE_RESULT: LiveResult = {
+  stages: {},
+  representations: {},
+  predictions: {},
+};

@@ -32,14 +32,24 @@ class SentimentPipeline:
             self.nb_model = pickle.load(f)
         with open(os.path.join(models_dir, "mlp_model.pkl"), "rb") as f:
             self.mlp_model = pickle.load(f)
+        with open(os.path.join(models_dir, "scaler.pkl"), "rb") as f:
+            self.scaler = pickle.load(f)
+        with open(os.path.join(models_dir, "word_weights.pkl"), "rb") as f:
+            self.word_weights = pickle.load(f)
         self.w2v = Word2Vec.load(os.path.join(models_dir, "word2vec.model"))
 
-    def _avg_vector(self, tokens: list[str]) -> np.ndarray:
+    def _weighted_avg_vector(self, tokens: list[str]) -> np.ndarray:
         dim = self.w2v.vector_size
-        vecs = [self.w2v.wv[t] for t in tokens if t in self.w2v.wv]
+        vecs, weights = [], []
+        for t in tokens:
+            if t in self.w2v.wv:
+                vecs.append(self.w2v.wv[t])
+                weights.append(self.word_weights.get(t, 1.0))
         if not vecs:
             return np.zeros(dim)
-        return np.mean(vecs, axis=0)
+        vecs = np.array(vecs)
+        weights = np.array(weights).reshape(-1, 1)
+        return (vecs * weights).sum(axis=0) / weights.sum()
 
     def analyze(self, raw_text: str) -> dict:
         lowered = raw_text.lower()
@@ -64,9 +74,10 @@ class SentimentPipeline:
         nb_proba = self.nb_model.predict_proba(tfidf_vec)[0]
         nb_confidence = float(nb_proba[nb_pred])
 
-        w2v_vec = self._avg_vector(lemmas).reshape(1, -1)
-        mlp_pred = int(self.mlp_model.predict(w2v_vec)[0])
-        mlp_proba = self.mlp_model.predict_proba(w2v_vec)[0]
+        w2v_vec = self._weighted_avg_vector(lemmas).reshape(1, -1)
+        w2v_vec_scaled = self.scaler.transform(w2v_vec)
+        mlp_pred = int(self.mlp_model.predict(w2v_vec_scaled)[0])
+        mlp_proba = self.mlp_model.predict_proba(w2v_vec_scaled)[0]
         mlp_confidence = float(mlp_proba[mlp_pred])
 
         known_w2v_tokens = [t for t in lemmas if t in self.w2v.wv]
