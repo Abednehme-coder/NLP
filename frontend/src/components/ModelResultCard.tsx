@@ -31,8 +31,9 @@ export function ModelResultCard({
             <SplitFlapText
               text={prediction.label.toUpperCase()}
               padTo={prediction.label.length}
-              flipDuration={0.45}
-              stagger={0.05}
+              flipDuration={0.12}
+              stagger={0.02}
+              flipsPerChar={3}
               loop={false}
               intro
               fontSize={28}

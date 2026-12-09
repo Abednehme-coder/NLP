@@ -1,9 +1,17 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 
 import GradientASCII from '@/components/GradientASCII';
 import { PipelineStages } from '@/components/PipelineStages';
 import { ModelResultCard } from '@/components/ModelResultCard';
+import { AnimatedBeam } from '@/components/AnimatedBeam';
+import ClickSpark from '@/components/ClickSpark';
+import ReflectiveCard from '@/components/ReflectiveCard';
+import ShapeWaves from '@/components/ShapeWaves';
+import GlareHover from '@/components/GlareHover';
+import GlassSurface from '@/components/GlassSurface';
+import MagicBento from '@/components/MagicBento';
+import TrueFocus from '@/components/TrueFocus';
 import { streamAnalyze } from '@/lib/api';
 import { EMPTY_LIVE_RESULT, type LiveResult, type StreamEvent } from '@/lib/types';
 
@@ -58,7 +66,15 @@ function App() {
   const [live, setLive] = useState<LiveResult | null>(null);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [runToken, setRunToken] = useState(0);
+  const [shapeWavesFailed, setShapeWavesFailed] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+
+  const mainRef = useRef<HTMLDivElement>(null);
+  const inputCardRef = useRef<HTMLDivElement>(null);
+  const preHeaderRef = useRef<HTMLHeadingElement>(null);
+  const repHeaderRef = useRef<HTMLHeadingElement>(null);
+  const modelsHeaderRef = useRef<HTMLHeadingElement>(null);
 
   async function handleAnalyze() {
     if (!input.trim()) return;
@@ -69,6 +85,7 @@ function App() {
     setRunning(true);
     setError(null);
     setLive(EMPTY_LIVE_RESULT);
+    setRunToken((n) => n + 1);
 
     try {
       await streamAnalyze(
@@ -92,6 +109,36 @@ function App() {
   const maxTfidf = tfidfTerms[0]?.weight ?? 1;
   const w2vTokens = live?.representations.word2vec_known_tokens;
 
+  // Each beam pulses only while the pipeline is actually in that segment,
+  // so the glow chases the real stream position down the page instead of
+  // every beam lighting up for the whole run.
+  const preprocessingDone = live?.stages.lemmatized !== undefined;
+  const representationDone = tfidfTerms.length > 0 && w2vTokens !== undefined;
+  const predictionsDone =
+    live?.predictions.tfidf_naive_bayes !== undefined &&
+    live?.predictions.word2vec_neural_net !== undefined;
+
+  const beam1Active = running && !preprocessingDone;
+  const beam2Active = running && preprocessingDone && !representationDone;
+  const beam3Active = running && representationDone && !predictionsDone;
+
+  // Page follows the pipeline as it streams: scroll to whichever section is
+  // currently active each time the run crosses into it.
+  useEffect(() => {
+    if (runToken === 0) return;
+    preHeaderRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [runToken]);
+
+  useEffect(() => {
+    if (!preprocessingDone) return;
+    repHeaderRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [preprocessingDone, runToken]);
+
+  useEffect(() => {
+    if (!representationDone) return;
+    modelsHeaderRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [representationDone, runToken]);
+
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
       <section className="relative isolate flex min-h-[70vh] flex-col items-center justify-center overflow-hidden border-b border-zinc-800">
@@ -107,22 +154,120 @@ function App() {
           />
         </div>
         <div className="relative z-10 px-6 text-center">
-          <p className="mb-3 font-mono text-xs uppercase tracking-[0.3em] text-zinc-400">
-            NLP Final Lab Project
-          </p>
-          <h1 className="font-heading text-5xl font-semibold tracking-tight sm:text-7xl">
-            Sentiment Pipeline Lab
-          </h1>
-          <p className="mx-auto mt-4 max-w-xl text-zinc-300">
-            Type a review. Watch it stream live through cleaning, tokenizing, lemmatizing,
-            vectorizing, and two competing classifiers, stage by stage.
-          </p>
+          <GlassSurface width="min(90vw, 640px)" height="auto" borderRadius={28} className="px-10 py-10">
+            <p className="mb-3 font-mono text-xs uppercase tracking-[0.3em] text-zinc-300">
+              NLP Final Lab Project
+            </p>
+            <h1 className="font-heading text-5xl font-semibold tracking-tight text-white sm:text-7xl">
+              Sentiment Pipeline Lab
+            </h1>
+            <p className="mx-auto mt-4 max-w-xl text-zinc-200">
+              Type a review and watch two competing classifiers race through the same pipeline,
+              stage by stage, live.
+            </p>
+            <div className="mt-5 flex justify-center">
+              <TrueFocus
+                sentence="CLEAN TOKENIZE LEMMATIZE VECTORIZE CLASSIFY"
+                borderColor="#34d399"
+                glowColor="rgba(52,211,153,0.6)"
+                animationDuration={0.4}
+                pauseBetweenAnimations={0.6}
+              />
+            </div>
+          </GlassSurface>
         </div>
       </section>
 
-      <section className="mx-auto max-w-4xl px-6 py-12">
-        <main className="flex flex-col gap-10">
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6">
+      <section className="mx-auto max-w-5xl px-6 py-14">
+        <h2 className="font-heading mb-6 text-center text-2xl font-semibold tracking-tight">
+          What's under the hood
+        </h2>
+        <MagicBento
+          columns={3}
+          rowHeight={150}
+          gap={14}
+          glowColor="52, 211, 153"
+          enableSpotlight
+          enableBorderGlow
+          enableTilt
+          clickEffect
+          items={[
+            { title: 'Preprocessing', description: 'Clean · tokenize · stopwords · lemmatize', visual: 'automation' },
+            { title: 'Representation', description: 'TF-IDF n-grams & weighted Word2Vec', visual: 'integration' },
+            { title: 'Two classifiers', description: 'Naive Bayes vs. MLP neural net, head to head', visual: 'analytics', colSpan: 2 },
+            { title: 'Live streaming', description: 'NDJSON pipeline, stage by stage over the wire', visual: 'dashboard' },
+            { title: '5-fold CV', description: 'Cross-validated, not a lucky split', visual: 'security' },
+            { title: 'Dockerized', description: 'Trainer + API + nginx, one compose up', visual: 'collaboration' },
+          ]}
+        />
+      </section>
+
+      <section className="mx-auto max-w-4xl px-6 py-14">
+        <h2 className="font-heading mb-6 text-center text-2xl font-semibold tracking-tight">
+          Meet the models
+        </h2>
+        <div className="flex flex-wrap items-center justify-center gap-10">
+          <ReflectiveCard
+            name="TF-IDF + Naive Bayes"
+            role="Bag-of-ngrams, probabilistic classifier"
+            badge="Classical ML"
+            status="81.5% acc"
+            statusColor="#34d399"
+            idLabel="5-fold CV accuracy"
+            idValue="81.8% ± 0.6%"
+            tint="#34d399"
+            width={260}
+            height={340}
+            radius={20}
+          />
+          <ReflectiveCard
+            name="Word2Vec + Neural Net"
+            role="TF-IDF-weighted embeddings, MLP classifier"
+            badge="Embeddings"
+            status="78.0% acc"
+            statusColor="#6366f1"
+            idLabel="5-fold CV accuracy"
+            idValue="78.1% ± 0.9%"
+            tint="#6366f1"
+            width={260}
+            height={340}
+            radius={20}
+          />
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-4xl px-6 pb-12">
+        <main ref={mainRef} className="relative flex flex-col gap-10">
+          {live && (
+            <>
+              <AnimatedBeam
+                containerRef={mainRef}
+                fromRef={inputCardRef}
+                toRef={preHeaderRef}
+                active={beam1Active}
+                done={preprocessingDone}
+                recalcTrigger={live}
+              />
+              <AnimatedBeam
+                containerRef={mainRef}
+                fromRef={preHeaderRef}
+                toRef={repHeaderRef}
+                active={beam2Active}
+                done={representationDone}
+                recalcTrigger={live}
+              />
+              <AnimatedBeam
+                containerRef={mainRef}
+                fromRef={repHeaderRef}
+                toRef={modelsHeaderRef}
+                active={beam3Active}
+                done={predictionsDone}
+                recalcTrigger={live}
+              />
+            </>
+          )}
+
+          <div ref={inputCardRef} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6">
             <label className="mb-2 block font-mono text-xs uppercase tracking-wider text-zinc-400">
               Input text
             </label>
@@ -134,32 +279,43 @@ function App() {
               placeholder="Paste a review..."
             />
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              <button
-                onClick={handleAnalyze}
-                disabled={running}
-                className="rounded-lg bg-emerald-500 px-5 py-2 font-medium text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50"
-              >
-                {running ? (
-                  <span className="flex items-center gap-2">
-                    <motion.span
-                      className="h-2 w-2 rounded-full bg-zinc-950"
-                      animate={{ opacity: [1, 0.2, 1] }}
-                      transition={{ repeat: Infinity, duration: 0.8 }}
-                    />
-                    Streaming live…
-                  </span>
-                ) : (
-                  'Run pipeline'
-                )}
-              </button>
-              {SAMPLE_REVIEWS.map((s) => (
+              <ClickSpark sparkColor="#34d399" sparkCount={10} sparkRadius={22} duration={450} disabled={running}>
                 <button
-                  key={s}
-                  onClick={() => setInput(s)}
-                  className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-400 hover:border-zinc-500 hover:text-zinc-200"
+                  onClick={handleAnalyze}
+                  disabled={running}
+                  className="rounded-lg bg-emerald-500 px-5 py-2 font-medium text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50"
                 >
-                  sample: {s.slice(0, 24)}…
+                  {running ? (
+                    <span className="flex items-center gap-2">
+                      <motion.span
+                        className="h-2 w-2 rounded-full bg-zinc-950"
+                        animate={{ opacity: [1, 0.2, 1] }}
+                        transition={{ repeat: Infinity, duration: 0.8 }}
+                      />
+                      Streaming live…
+                    </span>
+                  ) : (
+                    'Run pipeline'
+                  )}
                 </button>
+              </ClickSpark>
+              {SAMPLE_REVIEWS.map((s) => (
+                <GlareHover
+                  key={s}
+                  width="auto"
+                  height="auto"
+                  borderRadius="0.5rem"
+                  glareColor="#34d399"
+                  glareOpacity={0.3}
+                  transitionDuration={400}
+                >
+                  <button
+                    onClick={() => setInput(s)}
+                    className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-400 hover:border-zinc-500 hover:text-zinc-200"
+                  >
+                    sample: {s.slice(0, 24)}…
+                  </button>
+                </GlareHover>
               ))}
             </div>
             {error && <p className="mt-3 text-sm text-rose-400">{error}</p>}
@@ -175,14 +331,20 @@ function App() {
                 className="flex flex-col gap-10"
               >
                 <section id="preprocessing">
-                  <h2 className="mb-4 font-mono text-sm uppercase tracking-wider text-emerald-400">
+                  <h2
+                    ref={preHeaderRef}
+                    className="mb-4 font-mono text-sm uppercase tracking-wider text-emerald-400"
+                  >
                     01 · Preprocessing
                   </h2>
                   <PipelineStages stages={live.stages} />
                 </section>
 
                 <section id="representation">
-                  <h2 className="mb-4 font-mono text-sm uppercase tracking-wider text-emerald-400">
+                  <h2
+                    ref={repHeaderRef}
+                    className="mb-4 font-mono text-sm uppercase tracking-wider text-emerald-400"
+                  >
                     02 · Representation
                   </h2>
                   <div className="grid gap-6 sm:grid-cols-2">
@@ -238,7 +400,10 @@ function App() {
                 </section>
 
                 <section id="models">
-                  <h2 className="mb-4 font-mono text-sm uppercase tracking-wider text-emerald-400">
+                  <h2
+                    ref={modelsHeaderRef}
+                    className="mb-4 font-mono text-sm uppercase tracking-wider text-emerald-400"
+                  >
                     03 · Model verdicts
                   </h2>
                   <div className="grid gap-6 sm:grid-cols-2">
@@ -259,6 +424,21 @@ function App() {
           </AnimatePresence>
         </main>
       </section>
+
+      {!shapeWavesFailed && (
+        <section className="h-56 w-full border-t border-zinc-800">
+          <ShapeWaves
+            text="SENTIMENT LAB"
+            color="#3f3f46"
+            hoverColor="#34d399"
+            backgroundColor="#09090b"
+            cellSize={9}
+            glow={0.4}
+            interactive
+            onError={() => setShapeWavesFailed(true)}
+          />
+        </section>
+      )}
     </div>
   );
 }

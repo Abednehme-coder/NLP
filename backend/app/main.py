@@ -19,7 +19,7 @@ app.add_middleware(
 
 pipeline = SentimentPipeline()
 
-STAGE_DELAY_SECONDS = 0.45
+STAGE_DELAY_SECONDS = 1.1
 
 
 class AnalyzeRequest(BaseModel):
