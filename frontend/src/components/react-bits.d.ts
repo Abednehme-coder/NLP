@@ -34,3 +34,9 @@ declare module '@/components/GlareHover' {
   export default GlareHover;
 }
 
+declare module '@/components/FlipCard' {
+  import type { ComponentType } from 'react';
+  const FlipCard: ComponentType<Record<string, unknown>>;
+  export default FlipCard;
+}
+

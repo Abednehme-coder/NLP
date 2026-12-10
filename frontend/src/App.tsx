@@ -10,8 +10,15 @@ import ReflectiveCard from '@/components/ReflectiveCard';
 import { ModelSpec } from '@/components/ModelSpec';
 import ShapeWaves from '@/components/ShapeWaves';
 import GlareHover from '@/components/GlareHover';
-import { streamAnalyze } from '@/lib/api';
-import { EMPTY_LIVE_RESULT, type LiveResult, type StreamEvent } from '@/lib/types';
+import { ConfusionMatrix } from '@/components/ConfusionMatrix';
+import FlipCard from '@/components/FlipCard';
+import { streamAnalyze, fetchMetrics } from '@/lib/api';
+import {
+  EMPTY_LIVE_RESULT,
+  type LiveResult,
+  type StreamEvent,
+  type MetricsResponse,
+} from '@/lib/types';
 
 const SAMPLE_REVIEWS = [
   "This movie was an absolute masterpiece, the acting and story blew me away.",
@@ -66,7 +73,15 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [runToken, setRunToken] = useState(0);
   const [shapeWavesFailed, setShapeWavesFailed] = useState(false);
+  const [modelsShapeWavesFailed, setModelsShapeWavesFailed] = useState(false);
+  const [metrics, setMetrics] = useState<MetricsResponse | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    fetchMetrics()
+      .then(setMetrics)
+      .catch(() => {});
+  }, []);
 
   const mainRef = useRef<HTMLDivElement>(null);
   const inputCardRef = useRef<HTMLDivElement>(null);
@@ -165,59 +180,120 @@ function App() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-4xl px-6 py-14">
+      <section className="relative isolate overflow-hidden py-14">
+        {!modelsShapeWavesFailed && (
+          <div className="absolute inset-0 -z-10">
+            <ShapeWaves
+              text=""
+              color="#27272a"
+              hoverColor="#34d399"
+              backgroundColor="#09090b"
+              cellSize={9}
+              glow={0.25}
+              interactive
+              onError={() => setModelsShapeWavesFailed(true)}
+            />
+          </div>
+        )}
+        <div className="mx-auto max-w-4xl px-6">
         <h2 className="font-heading mb-6 text-center text-2xl font-semibold tracking-tight">
           Meet the models
         </h2>
+        <p className="mb-4 text-center font-mono text-xs uppercase tracking-wider text-zinc-500">
+          Click a card to see its build plan
+        </p>
         <div className="flex flex-wrap items-center justify-center gap-10">
-          <ReflectiveCard
-            name="TF-IDF + Naive Bayes"
-            role="Bag-of-ngrams, probabilistic classifier"
-            badge="Classical ML"
-            status="81.5% acc"
-            statusColor="#34d399"
-            idLabel="5-fold CV accuracy"
-            idValue="81.8% ± 0.6%"
-            tint="#34d399"
+          <FlipCard
+            tilt={false}
             width={260}
             height={340}
             radius={20}
+            background="#18181b"
+            front={
+              <ReflectiveCard
+                name="TF-IDF + Naive Bayes"
+                role="Bag-of-ngrams, probabilistic classifier"
+                badge="Classical ML"
+                status="81.5% acc"
+                statusColor="#34d399"
+                idLabel="5-fold CV accuracy"
+                idValue="81.8% ± 0.6%"
+                tint="#34d399"
+                width={260}
+                height={340}
+                radius={20}
+              />
+            }
+            back={
+              <div className="h-full overflow-auto p-5">
+                <ModelSpec
+                  bare
+                  title="Build plan"
+                  accent="#34d399"
+                  steps={[
+                    { label: 'Vectorize', detail: 'TfidfVectorizer(ngram_range=(1,2), max_features=10000, min_df=2)' },
+                    { label: 'Classify', detail: 'MultinomialNB()' },
+                    { label: 'Validate', detail: '5-fold StratifiedKFold, refit per fold' },
+                  ]}
+                />
+              </div>
+            }
           />
-          <ReflectiveCard
-            name="Word2Vec + Neural Net"
-            role="TF-IDF-weighted embeddings, MLP classifier"
-            badge="Embeddings"
-            status="78.0% acc"
-            statusColor="#6366f1"
-            idLabel="5-fold CV accuracy"
-            idValue="78.1% ± 0.9%"
-            tint="#6366f1"
+          <FlipCard
+            tilt={false}
             width={260}
             height={340}
             radius={20}
+            background="#18181b"
+            front={
+              <ReflectiveCard
+                name="Word2Vec + Neural Net"
+                role="TF-IDF-weighted embeddings, MLP classifier"
+                badge="Embeddings"
+                status="78.0% acc"
+                statusColor="#6366f1"
+                idLabel="5-fold CV accuracy"
+                idValue="78.1% ± 0.9%"
+                tint="#6366f1"
+                width={260}
+                height={340}
+                radius={20}
+              />
+            }
+            back={
+              <div className="h-full overflow-auto p-5">
+                <ModelSpec
+                  bare
+                  title="Build plan"
+                  accent="#6366f1"
+                  steps={[
+                    { label: 'Embed', detail: 'Word2Vec(vector_size=150, window=7, sg=1, epochs=20)' },
+                    { label: 'Average', detail: 'TF-IDF-weighted mean of word vectors per review' },
+                    { label: 'Scale', detail: 'StandardScaler' },
+                    { label: 'Classify', detail: 'MLPClassifier(hidden_layer_sizes=(128,64), alpha=1e-3)' },
+                  ]}
+                />
+              </div>
+            }
           />
         </div>
 
-        <div className="mx-auto mt-8 flex max-w-3xl flex-col gap-6 sm:flex-row">
-          <ModelSpec
-            title="TF-IDF + Naive Bayes — build plan"
-            accent="#34d399"
-            steps={[
-              { label: 'Vectorize', detail: 'TfidfVectorizer(ngram_range=(1,2), max_features=10000, min_df=2)' },
-              { label: 'Classify', detail: 'MultinomialNB()' },
-              { label: 'Validate', detail: '5-fold StratifiedKFold, refit per fold' },
-            ]}
-          />
-          <ModelSpec
-            title="Word2Vec + Neural Net — build plan"
-            accent="#6366f1"
-            steps={[
-              { label: 'Embed', detail: 'Word2Vec(vector_size=150, window=7, sg=1, epochs=20)' },
-              { label: 'Average', detail: 'TF-IDF-weighted mean of word vectors per review' },
-              { label: 'Scale', detail: 'StandardScaler' },
-              { label: 'Classify', detail: 'MLPClassifier(hidden_layer_sizes=(128,64), alpha=1e-3)' },
-            ]}
-          />
+        {metrics && (
+          <div className="mx-auto mt-8 flex max-w-3xl flex-col gap-6 sm:flex-row">
+            <ConfusionMatrix
+              title={`TF-IDF + Naive Bayes — held-out test (n=${metrics.test_set_size})`}
+              accent="#34d399"
+              matrix={metrics.tfidf_nb.confusion_matrix}
+              labels={metrics.confusion_matrix_labels}
+            />
+            <ConfusionMatrix
+              title={`Word2Vec + Neural Net — held-out test (n=${metrics.test_set_size})`}
+              accent="#6366f1"
+              matrix={metrics.word2vec_mlp.confusion_matrix}
+              labels={metrics.confusion_matrix_labels}
+            />
+          </div>
+        )}
         </div>
       </section>
 

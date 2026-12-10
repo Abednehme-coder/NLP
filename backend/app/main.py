@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -29,6 +30,13 @@ class AnalyzeRequest(BaseModel):
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/metrics")
+def metrics():
+    models_dir = os.environ.get("MODELS_DIR", "/app/models")
+    with open(os.path.join(models_dir, "metrics.json")) as f:
+        return json.load(f)
 
 
 @app.post("/predict")

@@ -1,6 +1,6 @@
 """Trains the sentiment pipeline models and writes artifacts to MODELS_DIR.
 
-Mirrors notebook/sentiment_analysis.ipynb so the API and notebook stay in sync.
+Mirrors notebook/AbedAlRidaNehme_NLP_Final_Lab.ipynb so the API and notebook stay in sync.
 Run inside the backend Docker image: `docker compose run --rm backend python train.py`
 """
 import json
@@ -17,7 +17,7 @@ from nltk.corpus import movie_reviews, stopwords
 from nltk.stem import WordNetLemmatizer
 from nltk.tokenize import word_tokenize
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics import accuracy_score, f1_score
+from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
 from sklearn.model_selection import StratifiedKFold, train_test_split
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.neural_network import MLPClassifier
@@ -156,6 +156,7 @@ def main():
     nb_preds = nb_model.predict(X_test_tfidf)
     nb_acc = accuracy_score(y_test, nb_preds)
     nb_f1 = f1_score(y_test, nb_preds)
+    nb_cm = confusion_matrix(y_test, nb_preds).tolist()
     print(f"TF-IDF + Naive Bayes -> accuracy: {nb_acc:.4f}, f1: {nb_f1:.4f}")
 
     VEC_DIM = 150
@@ -199,6 +200,7 @@ def main():
     mlp_preds = mlp_model.predict(X_test_w2v_scaled)
     mlp_acc = accuracy_score(y_test, mlp_preds)
     mlp_f1 = f1_score(y_test, mlp_preds)
+    mlp_cm = confusion_matrix(y_test, mlp_preds).tolist()
     print(f"Word2Vec + MLP -> accuracy: {mlp_acc:.4f}, f1: {mlp_f1:.4f}")
 
     os.makedirs(MODELS_DIR, exist_ok=True)
@@ -216,8 +218,20 @@ def main():
     with open(os.path.join(MODELS_DIR, "metrics.json"), "w") as f:
         json.dump(
             {
-                "tfidf_nb": {"accuracy": nb_acc, "f1": nb_f1, "cv": cv_results["tfidf_nb"]},
-                "word2vec_mlp": {"accuracy": mlp_acc, "f1": mlp_f1, "cv": cv_results["word2vec_mlp"]},
+                "tfidf_nb": {
+                    "accuracy": nb_acc,
+                    "f1": nb_f1,
+                    "cv": cv_results["tfidf_nb"],
+                    "confusion_matrix": nb_cm,
+                },
+                "word2vec_mlp": {
+                    "accuracy": mlp_acc,
+                    "f1": mlp_f1,
+                    "cv": cv_results["word2vec_mlp"],
+                    "confusion_matrix": mlp_cm,
+                },
+                "confusion_matrix_labels": ["neg", "pos"],
+                "test_set_size": len(y_test),
             },
             f,
             indent=2,

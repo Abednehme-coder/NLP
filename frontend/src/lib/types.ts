@@ -66,3 +66,17 @@ export const EMPTY_LIVE_RESULT: LiveResult = {
   representations: {},
   predictions: {},
 };
+
+export interface ModelMetrics {
+  accuracy: number;
+  f1: number;
+  cv: { mean_accuracy: number; std_accuracy: number };
+  confusion_matrix: [[number, number], [number, number]];
+}
+
+export interface MetricsResponse {
+  tfidf_nb: ModelMetrics;
+  word2vec_mlp: ModelMetrics;
+  confusion_matrix_labels: [string, string];
+  test_set_size: number;
+}

@@ -1,6 +1,14 @@
-import type { AnalyzeResponse, StreamEvent } from './types';
+import type { AnalyzeResponse, MetricsResponse, StreamEvent } from './types';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
+
+export async function fetchMetrics(): Promise<MetricsResponse> {
+  const res = await fetch(`${API_URL}/metrics`);
+  if (!res.ok) {
+    throw new Error(`Request failed: ${res.status}`);
+  }
+  return res.json();
+}
 
 export async function analyzeText(text: string): Promise<AnalyzeResponse> {
   const res = await fetch(`${API_URL}/predict`, {
