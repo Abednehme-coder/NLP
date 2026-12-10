@@ -23,7 +23,7 @@ export function ConfusionMatrix({
   ];
 
   return (
-    <div className="flex-1 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+    <div className="flex-1 rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
       <h3 className="mb-4 font-mono text-xs uppercase tracking-wider text-zinc-400">{title}</h3>
       <div className="grid grid-cols-[auto_1fr_1fr] gap-1 text-center">
         <div />
