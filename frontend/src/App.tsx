@@ -119,15 +119,14 @@ function App() {
     }
   }
 
-  const tfidfTerms = live?.representations.tfidf_top_terms ?? [];
-  const maxTfidf = tfidfTerms[0]?.weight ?? 1;
+  const tfidfTerms = live?.representations.tfidf_top_terms;
   const w2vTokens = live?.representations.word2vec_known_tokens;
 
   // Each beam pulses only while the pipeline is actually in that segment,
   // so the glow chases the real stream position down the page instead of
   // every beam lighting up for the whole run.
   const preprocessingDone = live?.stages.lemmatized !== undefined;
-  const representationDone = tfidfTerms.length > 0 && w2vTokens !== undefined;
+  const representationDone = tfidfTerms !== undefined && w2vTokens !== undefined;
   const predictionsDone =
     live?.predictions.tfidf_naive_bayes !== undefined &&
     live?.predictions.word2vec_neural_net !== undefined;
@@ -136,8 +135,6 @@ function App() {
   const beam2Active = running && preprocessingDone && !representationDone;
   const beam3Active = running && representationDone && !predictionsDone;
 
-  // Page follows the pipeline as it streams: scroll to whichever section is
-  // currently active each time the run crosses into it.
   useEffect(() => {
     if (runToken === 0) return;
     preHeaderRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -147,11 +144,6 @@ function App() {
     if (!preprocessingDone) return;
     repHeaderRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [preprocessingDone, runToken]);
-
-  useEffect(() => {
-    if (!representationDone) return;
-    modelsHeaderRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [representationDone, runToken]);
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
@@ -409,57 +401,16 @@ function App() {
                   >
                     02 · Representation
                   </h2>
-                  {preprocessingDone && <ModelFlow />}
-                  <div className="grid gap-6 sm:grid-cols-2">
-                    <div className="rounded-xl border border-zinc-700/60 bg-zinc-900/60 p-4">
-                      <p className="mb-3 text-xs uppercase tracking-wider text-zinc-400">
-                        TF-IDF top terms
-                      </p>
-                      {tfidfTerms.length === 0 ? (
-                        <PendingDots label="waiting for vectorizer…" />
-                      ) : (
-                        <div className="flex flex-col gap-2">
-                          {tfidfTerms.map((t, i) => (
-                            <div key={t.term} className="flex items-center gap-2">
-                              <span className="w-24 truncate font-mono text-xs text-zinc-300">
-                                {t.term}
-                              </span>
-                              <div className="h-2 flex-1 overflow-hidden rounded-full bg-zinc-800">
-                                <motion.div
-                                  initial={{ width: 0 }}
-                                  animate={{ width: `${(t.weight / maxTfidf) * 100}%` }}
-                                  transition={{ delay: i * 0.05, duration: 0.5 }}
-                                  className="h-full bg-indigo-500"
-                                />
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <div className="rounded-xl border border-zinc-700/60 bg-zinc-900/60 p-4">
-                      <p className="mb-3 text-xs uppercase tracking-wider text-zinc-400">
-                        Word2Vec-known tokens
-                      </p>
-                      {!w2vTokens ? (
-                        <PendingDots label="waiting for embeddings…" />
-                      ) : (
-                        <div className="flex flex-wrap gap-2">
-                          {w2vTokens.map((t, i) => (
-                            <motion.span
-                              key={`${t}-${i}`}
-                              initial={{ opacity: 0, scale: 0.8 }}
-                              animate={{ opacity: 1, scale: 1 }}
-                              transition={{ delay: i * 0.03 }}
-                              className="rounded-full bg-pink-500/15 px-3 py-1 text-xs text-pink-300"
-                            >
-                              {t}
-                            </motion.span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                  {live.stages.lemmatized ? (
+                    <ModelFlow
+                      tokens={live.stages.lemmatized}
+                      terms={tfidfTerms}
+                      knownTokens={w2vTokens}
+                      predictions={live.predictions}
+                    />
+                  ) : (
+                    <p className="text-xs text-zinc-400">Waiting for cleaned tokens…</p>
+                  )}
                 </section>
 
                 <section id="models">
@@ -503,18 +454,6 @@ function App() {
         </section>
       )}
     </div>
-  );
-}
-
-function PendingDots({ label }: { label: string }) {
-  return (
-    <motion.p
-      animate={{ opacity: [0.3, 1, 0.3] }}
-      transition={{ repeat: Infinity, duration: 1 }}
-      className="font-mono text-xs text-zinc-500"
-    >
-      {label}
-    </motion.p>
   );
 }
 
