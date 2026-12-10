@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import GradientASCII from '@/components/GradientASCII';
 import { PipelineStages } from '@/components/PipelineStages';
 import { ModelResultCard } from '@/components/ModelResultCard';
+import { ModelFlow } from '@/components/ModelFlow';
 import { AnimatedBeam } from '@/components/AnimatedBeam';
 import ClickSpark from '@/components/ClickSpark';
 import ReflectiveCard from '@/components/ReflectiveCard';
@@ -248,7 +249,7 @@ function App() {
             front={
               <ReflectiveCard
                 name="Word2Vec + Neural Net"
-                role="TF-IDF-weighted embeddings, MLP classifier"
+                role="IDF-weighted embeddings, MLP classifier"
                 badge="Embeddings"
                 status="78.0% acc"
                 statusColor="#6366f1"
@@ -268,7 +269,7 @@ function App() {
                   accent="#6366f1"
                   steps={[
                     { label: 'Embed', detail: 'Word2Vec(vector_size=150, window=7, sg=1, epochs=20)' },
-                    { label: 'Average', detail: 'TF-IDF-weighted mean of word vectors per review' },
+                    { label: 'Average', detail: 'IDF-weighted mean of word vectors per review' },
                     { label: 'Scale', detail: 'StandardScaler' },
                     { label: 'Classify', detail: 'MLPClassifier(hidden_layer_sizes=(128,64), alpha=1e-3)' },
                   ]}
@@ -408,6 +409,7 @@ function App() {
                   >
                     02 · Representation
                   </h2>
+                  {preprocessingDone && <ModelFlow />}
                   <div className="grid gap-6 sm:grid-cols-2">
                     <div className="rounded-xl border border-zinc-700/60 bg-zinc-900/60 p-4">
                       <p className="mb-3 text-xs uppercase tracking-wider text-zinc-400">
