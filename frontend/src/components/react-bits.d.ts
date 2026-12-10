@@ -34,20 +34,3 @@ declare module '@/components/GlareHover' {
   export default GlareHover;
 }
 
-declare module '@/components/GlassSurface' {
-  import type { ComponentType } from 'react';
-  const GlassSurface: ComponentType<Record<string, unknown>>;
-  export default GlassSurface;
-}
-
-declare module '@/components/MagicBento' {
-  import type { ComponentType } from 'react';
-  const MagicBento: ComponentType<Record<string, unknown>>;
-  export default MagicBento;
-}
-
-declare module '@/components/TrueFocus' {
-  import type { ComponentType } from 'react';
-  const TrueFocus: ComponentType<Record<string, unknown>>;
-  export default TrueFocus;
-}

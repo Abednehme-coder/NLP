@@ -7,11 +7,9 @@ import { ModelResultCard } from '@/components/ModelResultCard';
 import { AnimatedBeam } from '@/components/AnimatedBeam';
 import ClickSpark from '@/components/ClickSpark';
 import ReflectiveCard from '@/components/ReflectiveCard';
+import { ModelSpec } from '@/components/ModelSpec';
 import ShapeWaves from '@/components/ShapeWaves';
 import GlareHover from '@/components/GlareHover';
-import GlassSurface from '@/components/GlassSurface';
-import MagicBento from '@/components/MagicBento';
-import TrueFocus from '@/components/TrueFocus';
 import { streamAnalyze } from '@/lib/api';
 import { EMPTY_LIVE_RESULT, type LiveResult, type StreamEvent } from '@/lib/types';
 
@@ -141,7 +139,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      <section className="relative isolate flex min-h-[70vh] flex-col items-center justify-center overflow-hidden border-b border-zinc-800">
+      <section className="relative isolate flex min-h-[70vh] flex-col items-center justify-center overflow-hidden">
         <div className="absolute inset-0 -z-10">
           <GradientASCII
             colors={['#10b981', '#6366f1', '#ec4899']}
@@ -154,52 +152,17 @@ function App() {
           />
         </div>
         <div className="relative z-10 px-6 text-center">
-          <GlassSurface width="min(90vw, 640px)" height="auto" borderRadius={28} className="px-10 py-10">
-            <p className="mb-3 font-mono text-xs uppercase tracking-[0.3em] text-zinc-300">
-              NLP Final Lab Project
-            </p>
-            <h1 className="font-heading text-5xl font-semibold tracking-tight text-white sm:text-7xl">
-              Sentiment Pipeline Lab
-            </h1>
-            <p className="mx-auto mt-4 max-w-xl text-zinc-200">
-              Type a review and watch two competing classifiers race through the same pipeline,
-              stage by stage, live.
-            </p>
-            <div className="mt-5 flex justify-center">
-              <TrueFocus
-                sentence="CLEAN TOKENIZE LEMMATIZE VECTORIZE CLASSIFY"
-                borderColor="#34d399"
-                glowColor="rgba(52,211,153,0.6)"
-                animationDuration={0.4}
-                pauseBetweenAnimations={0.6}
-              />
-            </div>
-          </GlassSurface>
+          <p className="mb-3 font-mono text-xs uppercase tracking-[0.3em] text-zinc-400">
+            NLP Final Lab Project
+          </p>
+          <h1 className="font-heading text-5xl font-semibold tracking-tight sm:text-7xl">
+            Sentiment Pipeline Lab
+          </h1>
+          <p className="mx-auto mt-4 max-w-xl text-zinc-300">
+            Type a review. Watch it stream live through cleaning, tokenizing, lemmatizing,
+            vectorizing, and two competing classifiers, stage by stage.
+          </p>
         </div>
-      </section>
-
-      <section className="mx-auto max-w-5xl px-6 py-14">
-        <h2 className="font-heading mb-6 text-center text-2xl font-semibold tracking-tight">
-          What's under the hood
-        </h2>
-        <MagicBento
-          columns={3}
-          rowHeight={150}
-          gap={14}
-          glowColor="52, 211, 153"
-          enableSpotlight
-          enableBorderGlow
-          enableTilt
-          clickEffect
-          items={[
-            { title: 'Preprocessing', description: 'Clean · tokenize · stopwords · lemmatize', visual: 'automation' },
-            { title: 'Representation', description: 'TF-IDF n-grams & weighted Word2Vec', visual: 'integration' },
-            { title: 'Two classifiers', description: 'Naive Bayes vs. MLP neural net, head to head', visual: 'analytics', colSpan: 2 },
-            { title: 'Live streaming', description: 'NDJSON pipeline, stage by stage over the wire', visual: 'dashboard' },
-            { title: '5-fold CV', description: 'Cross-validated, not a lucky split', visual: 'security' },
-            { title: 'Dockerized', description: 'Trainer + API + nginx, one compose up', visual: 'collaboration' },
-          ]}
-        />
       </section>
 
       <section className="mx-auto max-w-4xl px-6 py-14">
@@ -232,6 +195,28 @@ function App() {
             width={260}
             height={340}
             radius={20}
+          />
+        </div>
+
+        <div className="mx-auto mt-8 flex max-w-3xl flex-col gap-6 sm:flex-row">
+          <ModelSpec
+            title="TF-IDF + Naive Bayes — build plan"
+            accent="#34d399"
+            steps={[
+              { label: 'Vectorize', detail: 'TfidfVectorizer(ngram_range=(1,2), max_features=10000, min_df=2)' },
+              { label: 'Classify', detail: 'MultinomialNB()' },
+              { label: 'Validate', detail: '5-fold StratifiedKFold, refit per fold' },
+            ]}
+          />
+          <ModelSpec
+            title="Word2Vec + Neural Net — build plan"
+            accent="#6366f1"
+            steps={[
+              { label: 'Embed', detail: 'Word2Vec(vector_size=150, window=7, sg=1, epochs=20)' },
+              { label: 'Average', detail: 'TF-IDF-weighted mean of word vectors per review' },
+              { label: 'Scale', detail: 'StandardScaler' },
+              { label: 'Classify', detail: 'MLPClassifier(hidden_layer_sizes=(128,64), alpha=1e-3)' },
+            ]}
           />
         </div>
       </section>
@@ -426,7 +411,7 @@ function App() {
       </section>
 
       {!shapeWavesFailed && (
-        <section className="h-56 w-full border-t border-zinc-800">
+        <section className="h-56 w-full">
           <ShapeWaves
             text="SENTIMENT LAB"
             color="#3f3f46"
